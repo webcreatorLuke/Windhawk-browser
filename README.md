@@ -1,11 +1,11 @@
-# Velotic
+# Windhawk
 
-Velotic is a web browser made for Velotic Studios LLC. It has tabs, bookmarks and a start page with your own shortcuts.
+Windhawk is a web browser made for Velotic Studios LLC. It has tabs, bookmarks and a start page with your own shortcuts.
 
 There are two ways to use it:
 
 - **Desktop app.** This is the real thing, and websites open normally.
-- **Web version.** Try it at https://webcreatorluke.github.io/Velotic-browser/. Some sites don't allow other pages to show them, so they won't load here. YouTube videos play through YouTube's embedded player.
+- **Web version.** Try it at https://webcreatorluke.github.io/Windhawk-browser/. Some sites don't allow other pages to show them, so they won't load here. YouTube videos play through YouTube's embedded player.
 
 ## Features
 
@@ -19,7 +19,7 @@ There are two ways to use it:
 
 ## Installing it
 
-Pick your system below. You'll need Node.js once, then download Velotic and start it.
+Pick your system below. You'll need Node.js once, then download Windhawk and start it.
 
 ### Mac
 
@@ -27,9 +27,9 @@ Open Terminal. Check for Node.js with `node -v`. If you get "command not found",
 
 ```bash
 cd ~/Downloads
-curl -L https://github.com/webcreatorluke/Velotic-browser/archive/refs/heads/main.zip -o velotic.zip
-unzip velotic.zip
-cd Velotic-browser-main
+curl -L https://github.com/webcreatorluke/Windhawk-browser/archive/refs/heads/main.zip -o windhawk.zip
+unzip windhawk.zip
+cd Windhawk-browser-main
 npm install
 npm start
 ```
@@ -46,9 +46,9 @@ Then:
 
 ```bat
 cd %USERPROFILE%\Downloads
-curl -L https://github.com/webcreatorluke/Velotic-browser/archive/refs/heads/main.zip -o velotic.zip
-tar -xf velotic.zip
-cd Velotic-browser-main
+curl -L https://github.com/webcreatorluke/Windhawk-browser/archive/refs/heads/main.zip -o windhawk.zip
+tar -xf windhawk.zip
+cd Windhawk-browser-main
 npm install
 npm start
 ```
@@ -68,9 +68,9 @@ Close the terminal, open a new one, then:
 ```bash
 nvm install --lts
 cd ~/Downloads
-curl -L https://github.com/webcreatorluke/Velotic-browser/archive/refs/heads/main.zip -o velotic.zip
-unzip velotic.zip
-cd Velotic-browser-main
+curl -L https://github.com/webcreatorluke/Windhawk-browser/archive/refs/heads/main.zip -o windhawk.zip
+unzip windhawk.zip
+cd Windhawk-browser-main
 npm install
 npm start
 ```
@@ -85,7 +85,7 @@ npm start
 
 ### Starting it again
 
-Go back into the folder and run `npm start`. On Mac and Linux that's `cd ~/Downloads/Velotic-browser-main`, and on Windows it's `cd %USERPROFILE%\Downloads\Velotic-browser-main`.
+Go back into the folder and run `npm start`. On Mac and Linux that's `cd ~/Downloads/Windhawk-browser-main`, and on Windows it's `cd %USERPROFILE%\Downloads\Windhawk-browser-main`.
 
 Keep the terminal open while you're browsing. Press Ctrl+C there when you want to quit.
 
@@ -105,7 +105,7 @@ On Windows and Linux, use Ctrl wherever it says Cmd. Back and forward are Alt+Le
 ## If something goes wrong
 
 - **`npm: command not found`** means Node.js isn't installed yet, or you need to close Terminal and open it again.
-- **`Could not read package.json`** means you're in the wrong folder. Go into the `Velotic-browser-main` folder first.
+- **`Could not read package.json`** means you're in the wrong folder. Go into the `Windhawk-browser-main` folder first.
 
 ---
 

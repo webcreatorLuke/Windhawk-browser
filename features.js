@@ -1,4 +1,4 @@
-// Velotic extras: blocking counter, speed meter, command bar, workspaces, focus mode, split view, sleeping tabs
+// Windhawk extras: blocking counter, speed meter, command bar, workspaces, focus mode, split view, sleeping tabs
 const WS = { School: '#3D6BFF', Work: '#1F9D66', Games: '#D9480F' };
 let ws = store.get('velotic.ws', 'School'), splitId = null;
 window.wsKey = '.' + ws;
@@ -177,7 +177,7 @@ setWs(ws);
 // Google blocks sign-in inside embedded browsers, so offer the user's own browser instead
 if (IS_ELECTRON) {
   let lastSite = 'https://www.google.com';
-  $('#views').insertAdjacentHTML('beforebegin', '<div id="gbar" hidden style="padding:8px 14px;background:var(--raise)">Google sign-in doesn’t work in Velotic. You can use that site in your own browser instead. You’ll be signed in there, not here. <button class="primary" id="gopen">Open in my browser</button></div>');
+  $('#views').insertAdjacentHTML('beforebegin', '<div id="gbar" hidden style="padding:8px 14px;background:var(--raise)">Google sign-in doesn’t work in Windhawk. You can use that site in your own browser instead. You’ll be signed in there, not here. <button class="primary" id="gopen">Open in my browser</button></div>');
   $('#gopen').onclick = () => require('electron').shell.openExternal(lastSite);
   const plainRender = render;
   render = () => {

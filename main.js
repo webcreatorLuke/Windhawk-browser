@@ -15,7 +15,7 @@ function createWindow() {
     height: 820,
     minWidth: 640,
     minHeight: 420,
-    title: 'Velotic',
+    title: 'Windhawk',
     backgroundColor: '#12141B',
     titleBarStyle: isMac ? 'hiddenInset' : 'default',
     webPreferences: {
@@ -70,7 +70,7 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-// Links that try to open a new window become new Velotic tabs
+// Links that try to open a new window become new Windhawk tabs
 app.on('web-contents-created', (_event, contents) => {
   if (contents.getType() === 'webview') {
     contents.setWindowOpenHandler(({ url }) => {
