@@ -131,6 +131,18 @@
   .primary { padding: 9px 20px; border-radius: 18px; background: var(--signal); color: #fff; font-weight: 600; }
   .primary:hover { filter: brightness(1.1); }
 
+  /* YouTube page (browser version only) */
+  #yt { padding: 32px 24px; text-align: center; }
+  #yt h2 { margin: 0 0 16px; font-size: 24px; }
+  #yt input { width: min(520px, 100%); padding: 10px 16px; margin: 4px; border: 1px solid var(--line); border-radius: 20px; background: var(--field); color: var(--text); font: inherit; font-size: 14px; user-select: text; }
+  #yt p { color: var(--muted); max-width: 560px; margin: 10px auto; }
+  #yt a { color: var(--signal); }
+  #ytResults { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; margin-top: 24px; text-align: left; }
+  #ytResults button { text-align: left; align-self: start; }
+  #ytResults img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; }
+  #ytResults b { display: block; font-weight: 600; }
+  #ytResults span { color: var(--muted); }
+
   /* Shortcut dialog */
   dialog { width: 380px; max-width: calc(100% - 32px); padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--deck); color: var(--text); box-shadow: var(--shadow); }
   dialog::backdrop { background: rgba(0, 0, 0, .45); }
@@ -180,6 +192,17 @@
         <button class="primary" id="blockedOpen">Open in a browser tab</button>
       </div>
     </div>
+    <div id="yt" class="cover" hidden>
+      <h2>YouTube</h2>
+      <form id="ytForm"><input id="ytQ" type="text" autocomplete="off" placeholder="Search, or paste a video link" aria-label="Search or paste a video link"> <button class="primary">Go</button></form>
+      <p id="ytMsg"></p>
+      <details id="ytSetup">
+        <summary>Set up search inside Velotic</summary>
+        <p>Search needs a free API key: in <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a>, enable YouTube Data API v3, then create an API key under Credentials. It is saved only in this browser.</p>
+        <form id="ytKeyForm"><input id="ytKey" type="password" autocomplete="off" placeholder="Paste API key" aria-label="API key"> <button class="primary">Save</button></form>
+      </details>
+      <div id="ytResults"></div>
+    </div>
   </div>
 
   <div id="tileMenu" hidden>
@@ -221,6 +244,75 @@
   ];
   // Sites known to refuse being shown inside another page (browser version only)
   const BLOCKED = /(^|\.)(google\.[a-z.]+|youtube\.com|youtu\.be|github\.com|duckduckgo\.com|bing\.com|facebook\.com|instagram\.com|twitter\.com|x\.com|reddit\.com|linkedin\.com|amazon\.[a-z.]+|netflix\.com|discord\.com|tiktok\.com|twitch\.tv|paypal\.com|openai\.com|chatgpt\.com|claude\.ai|live\.com|microsoft\.com|office\.com|apple\.com|ebay\.com|pinterest\.com|spotify\.com)$/i;
+
+  // YouTube can't be framed, but its official embedded player can.
+  function ytParse(url) {
+    let u;
+    try { u = new URL(url); } catch (e) { return null; }
+    const host = u.hostname.replace(/^(www|m|music)\./, '');
+    if (host !== 'youtube.com' && host !== 'youtu.be') return null;
+    const path = u.pathname.split('/').filter(Boolean);
+    let id = '';
+    if (host === 'youtu.be') id = path[0];
+    else if (path[0] === 'watch') id = u.searchParams.get('v');
+    else if (['shorts', 'live', 'embed'].includes(path[0])) id = path[1];
+    if (!/^[\w-]{11}$/.test(id || '')) id = '';
+    const list = (u.searchParams.get('list') || '').replace(/[^\w-]/g, '');
+    const m = (u.searchParams.get('t') || '').match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+    const start = m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+    let embed = '';
+    if (id) embed = 'https://www.youtube.com/embed/' + id + '?autoplay=1' + (list ? '&list=' + list : '') + (start ? '&start=' + start : '');
+    else if (path[0] === 'playlist' && list) embed = 'https://www.youtube.com/embed/videoseries?list=' + list;
+    return { embed, query: u.searchParams.get('search_query') || '' };
+  }
+
+  let ytShown = '';
+  async function ytSearch(q) {
+    const msg = $('#ytMsg'), out = $('#ytResults'), key = store.get('velotic.ytKey', '');
+    $('#ytQ').value = q;
+    out.innerHTML = '';
+    msg.textContent = '';
+    if (!q) return;
+    if (!key) {
+      $('#ytSetup').open = true;
+      msg.innerHTML = 'No API key yet. <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '">Search on YouTube in a new tab</a>, then paste a video link here.';
+      return;
+    }
+    msg.textContent = 'Searching…';
+    try {
+      const r = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=24&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(key), { referrerPolicy: 'strict-origin-when-cross-origin' });
+      const data = await r.json();
+      if (q !== $('#ytQ').value) return;
+      if (!r.ok) throw new Error(data.error && data.error.message);
+      msg.textContent = data.items.length ? '' : 'No videos found.';
+      data.items.forEach((item) => {
+        const b = document.createElement('button');
+        // API titles arrive HTML-encoded; decode to plain text before display
+        const text = (v) => new DOMParser().parseFromString(v, 'text/html').documentElement.textContent;
+        b.innerHTML = '<img alt="" src="' + esc(item.snippet.thumbnails.medium.url) + '"><b>' + esc(text(item.snippet.title)) + '</b><span>' + esc(text(item.snippet.channelTitle)) + '</span>';
+        b.onclick = () => navigate(current(), 'https://www.youtube.com/watch?v=' + item.id.videoId);
+        out.appendChild(b);
+      });
+    } catch (e) {
+      msg.textContent = 'Search failed: ' + (e.message || 'check your connection and API key.');
+    }
+  }
+
+  $('#ytForm').onsubmit = (e) => {
+    e.preventDefault();
+    const q = $('#ytQ').value.trim();
+    if (!q) return;
+    const link = normalize(q);
+    navigate(current(), ytParse(link) ? link : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q));
+  };
+  $('#ytKeyForm').onsubmit = (e) => {
+    e.preventDefault();
+    store.set('velotic.ytKey', $('#ytKey').value.trim());
+    $('#ytKey').value = '';
+    $('#ytSetup').open = false;
+    $('#ytMsg').textContent = 'Key saved.';
+    ytSearch($('#ytQ').value.trim());
+  };
 
   let tabs = [], activeId = null, nextId = 1;
   const current = () => tabs.find((t) => t.id === activeId);
@@ -405,6 +497,21 @@
       tab.title = host || url;
       tab.favicon = faviconFor(host);
       clearTimeout(tab.timer);
+      const yt = ytParse(url);
+      tab.yt = !!yt && !yt.embed;
+      if (yt) {
+        // Always a fresh frame, so switching videos never leaves an old one playing
+        if (tab.view) { tab.view.remove(); tab.view = null; }
+        tab.blocked = tab.yt; tab.loading = !tab.yt;
+        tab.title = yt.query ? yt.query + ' - YouTube' : 'YouTube';
+        if (yt.embed) {
+          createView(tab, yt.embed, true);
+          tab.timer = setTimeout(() => { tab.loading = false; render(); }, 15000);
+        }
+        ytShown = '';
+        render();
+        return;
+      }
       if (BLOCKED.test(host)) {
         tab.blocked = true; tab.loading = false;
         if (tab.view) { tab.view.remove(); tab.view = null; }
@@ -428,7 +535,7 @@
     tab.view.focus();
   }
 
-  function createView(tab, url) {
+  function createView(tab, url, isYouTube) {
     let v;
     if (IS_ELECTRON) {
       v = document.createElement('webview');
@@ -463,7 +570,7 @@
       v = document.createElement('iframe');
       v.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-presentation');
       v.setAttribute('allow', 'fullscreen; clipboard-write; autoplay');
-      v.setAttribute('referrerpolicy', 'no-referrer');
+      v.setAttribute('referrerpolicy', isYouTube ? 'strict-origin-when-cross-origin' : 'no-referrer');
       v.addEventListener('load', () => { clearTimeout(tab.timer); tab.loading = false; render(); });
       v.src = url;
     }
@@ -498,7 +605,10 @@
     const showHome = !!t && !t.view && !t.blocked;
     if (showHome && home.hidden) buildHome();
     home.hidden = !showHome;
-    blockedEl.hidden = !(t && t.blocked);
+    blockedEl.hidden = !(t && t.blocked && !t.yt);
+    const onYt = !!(t && t.yt);
+    $('#yt').hidden = !onYt;
+    if (onYt && ytShown !== t.id + t.url) { ytShown = t.id + t.url; ytSearch(ytParse(t.url).query); }
     if (t && t.blocked) $('#blockedTitle').textContent = hostOf(t.url) + " can't be shown here";
     if (document.activeElement !== addr) addr.value = t ? t.url : '';
     $('#progress').classList.toggle('on', !!(t && t.loading));
