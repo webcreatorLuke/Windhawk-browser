@@ -1,0 +1,15 @@
+{
+  "name": "velotic",
+  "version": "1.0.0",
+  "description": "Velotic Browser",
+  "author": "Velotic Studios LLC",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}
